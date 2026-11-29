@@ -1,0 +1,285 @@
+### Pruebas del 5.3 (extensión "REST Client" de VS Code)
+### Haz clic en "Send Request" encima de cada petición.
+
+@api = http://localhost:3000/api
+
+### 1. Login sin datos → 400
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{}
+
+### 2. Contraseña mala → 401
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "padre@goldeoro.com", "password": "xxx" }
+
+### 3. Login del padre → 200 con token
+# @name loginPadre
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "padre@goldeoro.com", "password": "padre123" }
+
+### 4. Login del admin → 200 con token
+# @name loginAdmin
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "admin@goldeoro.com", "password": "admin123" }
+
+### 5. ¿Quién soy? (usa el token del padre) → 200
+GET {{api}}/auth/yo
+Authorization: Bearer {{loginPadre.response.body.token}}
+
+### 6. Alineación SIN token → 401
+GET {{api}}/categorias/3/alineacion
+
+### 7. Alineación CON token → 200
+GET {{api}}/categorias/3/alineacion
+Authorization: Bearer {{loginPadre.response.body.token}}
+
+### 8. Usuarios como padre → 403
+GET {{api}}/usuarios
+Authorization: Bearer {{loginPadre.response.body.token}}
+
+### 9. Usuarios como admin → 200 (sin password_hash)
+GET {{api}}/usuarios
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### 10. Login del profesor
+# @name loginProfe
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "profe@goldeoro.com", "password": "profe123" }
+
+### 11. Padre intenta crear evento → 403
+PUT {{api}}/categorias/3/eventos/2026-11-30
+Authorization: Bearer {{loginPadre.response.body.token}}
+Content-Type: application/json
+
+{ "titulo": "Práctica de tiros", "tipo": "Entrenamiento", "hora": "17:00", "lugar": "Cancha 2" }
+
+### 12. Profe en Sub-8 (no es suya) → 403
+PUT {{api}}/categorias/1/eventos/2026-11-30
+Authorization: Bearer {{loginProfe.response.body.token}}
+Content-Type: application/json
+
+{ "titulo": "Práctica de tiros", "tipo": "Entrenamiento", "hora": "17:00", "lugar": "Cancha 2" }
+
+### 13. Profe crea en Sub-12 → 200
+PUT {{api}}/categorias/3/eventos/2026-11-30
+Authorization: Bearer {{loginProfe.response.body.token}}
+Content-Type: application/json
+
+{ "titulo": "Práctica de tiros", "tipo": "Entrenamiento", "hora": "17:00", "lugar": "Cancha 2" }
+
+### 14. Mismo día, otros datos → 200 (reemplaza, no duplica)
+PUT {{api}}/categorias/3/eventos/2026-11-30
+Authorization: Bearer {{loginProfe.response.body.token}}
+Content-Type: application/json
+
+{ "titulo": "Partido amistoso", "tipo": "Partido", "hora": "09:30", "lugar": "Estadio" }
+
+### 15. Fecha que no existe → 400
+PUT {{api}}/categorias/3/eventos/2026-02-30
+Authorization: Bearer {{loginProfe.response.body.token}}
+Content-Type: application/json
+
+{ "titulo": "x", "tipo": "Torneo", "hora": "10:00", "lugar": "y" }
+
+### 16. Tipo inválido → 400
+PUT {{api}}/categorias/3/eventos/2026-11-30
+Authorization: Bearer {{loginProfe.response.body.token}}
+Content-Type: application/json
+
+{ "titulo": "x", "tipo": "Fiesta", "hora": "10:00", "lugar": "y" }
+
+### 17. Ver noviembre (debe salir el del día 30 una sola vez)
+GET {{api}}/categorias/3/eventos?anio=2026&mes=11
+Authorization: Bearer {{loginProfe.response.body.token}}
+
+### 18. Borrar → 200
+DELETE {{api}}/categorias/3/eventos/2026-11-30
+Authorization: Bearer {{loginProfe.response.body.token}}
+
+### 19. Borrar otra vez → 404
+DELETE {{api}}/categorias/3/eventos/2026-11-30
+Authorization: Bearer {{loginProfe.response.body.token}}
+
+### 20. Padre intenta cambiar la alineación → 403
+PUT {{api}}/categorias/3/alineacion
+Authorization: Bearer {{loginPadre.response.body.token}}
+Content-Type: application/json
+
+{ "formacion_id": 2, "asignaciones": [] }
+
+### 21. Jugador repetido → 400
+PUT {{api}}/categorias/3/alineacion
+Authorization: Bearer {{loginProfe.response.body.token}}
+Content-Type: application/json
+
+{ "formacion_id": 2, "asignaciones": [
+  { "numero": 0, "jugador_id": 1 },
+  { "numero": 1, "jugador_id": 1 }
+] }
+
+### 22. Jugador de Sub-15 en Sub-12 → 400
+PUT {{api}}/categorias/3/alineacion
+Authorization: Bearer {{loginProfe.response.body.token}}
+Content-Type: application/json
+
+{ "formacion_id": 2, "asignaciones": [
+  { "numero": 0, "jugador_id": 1 },
+  { "numero": 1, "jugador_id": 15 }
+] }
+
+### 23. Formación que no existe → 400
+PUT {{api}}/categorias/3/alineacion
+Authorization: Bearer {{loginProfe.response.body.token}}
+Content-Type: application/json
+
+{ "formacion_id": 99, "asignaciones": [] }
+
+### 24. Cambiar a 4-3-3 con intercambios → 200
+PUT {{api}}/categorias/3/alineacion
+Authorization: Bearer {{loginProfe.response.body.token}}
+Content-Type: application/json
+
+{ "formacion_id": 2, "asignaciones": [
+  { "numero": 0, "jugador_id": 14 },
+  { "numero": 1, "jugador_id": 2 },
+  { "numero": 9, "jugador_id": 13 },
+  { "numero": 10, "jugador_id": 10 }
+] }
+
+### 25. Volver a la alineación original (4-4-2, jugadores 1 a 11) → 200
+PUT {{api}}/categorias/3/alineacion
+Authorization: Bearer {{loginProfe.response.body.token}}
+Content-Type: application/json
+
+{ "formacion_id": 1, "asignaciones": [
+  { "numero": 0, "jugador_id": 1 }, { "numero": 1, "jugador_id": 2 },
+  { "numero": 2, "jugador_id": 3 }, { "numero": 3, "jugador_id": 4 },
+  { "numero": 4, "jugador_id": 5 }, { "numero": 5, "jugador_id": 6 },
+  { "numero": 6, "jugador_id": 7 }, { "numero": 7, "jugador_id": 8 },
+  { "numero": 8, "jugador_id": 9 }, { "numero": 9, "jugador_id": 10 },
+  { "numero": 10, "jugador_id": 11 }
+] }
+
+### 26. Inscripción válida (con espacios y mayúsculas a propósito) → 201
+POST {{api}}/inscripciones
+Content-Type: application/json
+
+{
+  "nombre_acudiente": "  Paola Díaz ",
+  "whatsapp": "310 123-4567",
+  "email": "Paola.Diaz@Ejemplo.com",
+  "nombre_nino": "Martín Díaz",
+  "rango_edad": "9-11",
+  "comentarios": "   "
+}
+
+### 27. WhatsApp inválido → 400
+POST {{api}}/inscripciones
+Content-Type: application/json
+
+{ "nombre_acudiente": "Ana", "whatsapp": "12345", "email": "ana@ejemplo.com", "nombre_nino": "Leo", "rango_edad": "6-8" }
+
+### 28. Rango de edad inválido → 400
+POST {{api}}/inscripciones
+Content-Type: application/json
+
+{ "nombre_acudiente": "Ana", "whatsapp": "3001234567", "email": "ana@ejemplo.com", "nombre_nino": "Leo", "rango_edad": "20-30" }
+
+### 29. Profe intenta ver inscripciones → 403
+GET {{api}}/inscripciones
+Authorization: Bearer {{loginProfe.response.body.token}}
+
+### 30. Admin ve las pendientes → 200
+GET {{api}}/inscripciones?estado=Pendiente
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### 31. Admin marca la 1 como inscrita → 200
+PATCH {{api}}/inscripciones/1/estado
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{ "estado": "Inscrito" }
+
+### 32. Inscripción que no existe → 404
+PATCH {{api}}/inscripciones/999/estado
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{ "estado": "Inscrito" }
+
+### 33. Padre ve SOLO los pagos de su hijo → 200
+GET {{api}}/pagos
+Authorization: Bearer {{loginPadre.response.body.token}}
+
+### 34. Admin ve todos los pendientes → 200
+GET {{api}}/pagos?estado=Pendiente
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### 35. Profe intenta ver pagos → 403
+GET {{api}}/pagos
+Authorization: Bearer {{loginProfe.response.body.token}}
+
+### 36. Padre envía pago de diciembre con comprobante → 201
+# @name pagoNuevo
+POST {{api}}/pagos
+Authorization: Bearer {{loginPadre.response.body.token}}
+Content-Type: multipart/form-data; boundary=LIMITE
+
+--LIMITE
+Content-Disposition: form-data; name="jugador_id"
+
+10
+--LIMITE
+Content-Disposition: form-data; name="periodo"
+
+2027-01
+--LIMITE
+Content-Disposition: form-data; name="monto"
+
+120000
+--LIMITE
+Content-Disposition: form-data; name="comprobante"; filename="recibo.jpg"
+Content-Type: image/jpeg
+
+< ./recibo.jpg
+--LIMITE--
+
+### 37. Padre intenta pagar por un niño que no es suyo (jugador 8) → 403
+POST {{api}}/pagos
+Authorization: Bearer {{loginPadre.response.body.token}}
+Content-Type: multipart/form-data; boundary=LIMITE
+
+--LIMITE
+Content-Disposition: form-data; name="jugador_id"
+
+8
+--LIMITE
+Content-Disposition: form-data; name="periodo"
+
+2026-12
+--LIMITE
+Content-Disposition: form-data; name="monto"
+
+120000
+--LIMITE
+Content-Disposition: form-data; name="comprobante"; filename="recibo.jpg"
+Content-Type: image/jpeg
+
+< ./recibo.jpg
+--LIMITE--
+
+### 38. Admin rechaza el pago nuevo → 200
+PATCH {{api}}/pagos/{{pagoNuevo.response.body.id}}/estado
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{ "estado": "Rechazado" }
