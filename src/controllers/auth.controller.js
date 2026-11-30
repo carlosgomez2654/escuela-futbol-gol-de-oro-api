@@ -39,7 +39,20 @@ export async function login(req, res) {
   }
 }
 
-// GET /api/auth/yo   (requiere token) → quién soy
+// GET /api/auth/yo   (requiere token) → quién soy, con los datos completos
+// (el token solo trae id y rol; el resto lo buscamos en la base de datos)
 export async function yo(req, res) {
-  res.json({ usuario: req.usuario });
+  try {
+    const usuario = await Usuario.buscarPorId(req.usuario.id);
+
+    // El token es válido, pero la cuenta ya no existe (por ejemplo, la borraron)
+    if (!usuario) {
+      return res.status(401).json({ mensaje: 'Tu cuenta ya no existe' });
+    }
+
+    res.json({ usuario });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ mensaje: 'Error al consultar tu cuenta' });
+  }
 }
