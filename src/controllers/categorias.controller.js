@@ -17,6 +17,17 @@ export async function listar(req, res) {
   }
 }
 
+// GET /api/categorias/mias   (requiere token) → las categorías del usuario según su rol
+export async function listarMias(req, res) {
+  try {
+    const categorias = await Categoria.obtenerDelUsuario(req.usuario.id, req.usuario.rol);
+    res.json(categorias);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ mensaje: 'Error al consultar tus categorías' });
+  }
+}
+
 export async function obtenerUna(req, res) {
   try {
     const categoria = await Categoria.obtenerPorId(req.params.id);
@@ -40,6 +51,17 @@ export async function listarJugadores(req, res) {
   } catch (error) {
     console.error(error);
     res.status(500).json({ mensaje: 'Error al consultar los jugadores' });
+  }
+}
+
+// GET /api/categorias/3/alumnos   (solo admin o el profesor de esa categoría)
+export async function listarAlumnos(req, res) {
+  try {
+    const alumnos = await Jugador.obtenerFichasPorCategoria(req.params.id);
+    res.json(alumnos);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ mensaje: 'Error al consultar los alumnos' });
   }
 }
 

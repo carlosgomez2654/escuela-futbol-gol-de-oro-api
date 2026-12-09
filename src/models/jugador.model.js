@@ -15,6 +15,25 @@ export async function obtenerPorCategoria(categoriaId) {
   return filas;
 }
 
+// La ficha COMPLETA de los jugadores de una categoría (datos de salud y del acudiente).
+// Son datos sensibles: solo los ve el admin o el profesor de esa categoría
+export async function obtenerFichasPorCategoria(categoriaId) {
+  const [filas] = await db.execute(
+    `SELECT j.id, j.nombre,
+            TIMESTAMPDIFF(YEAR, j.fecha_nacimiento, CURDATE()) AS edad,
+            p.codigo AS posicion_codigo, p.nombre AS posicion,
+            j.eps, j.tipo_sangre, j.categoria_id,
+            a.nombre AS acudiente, a.whatsapp
+     FROM jugadores j
+     JOIN acudientes a ON j.acudiente_id = a.id
+     LEFT JOIN posiciones p ON j.posicion_id = p.id
+     WHERE j.categoria_id = ?
+     ORDER BY j.nombre`,
+    [categoriaId],
+  );
+  return filas;
+}
+
 // ¿Todos estos jugadores pertenecen a esta categoría?
 export async function todosSonDeLaCategoria(jugadorIds, categoriaId) {
   if (jugadorIds.length === 0) return true;

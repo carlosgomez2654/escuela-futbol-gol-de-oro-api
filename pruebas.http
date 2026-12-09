@@ -283,3 +283,23 @@ Authorization: Bearer {{loginAdmin.response.body.token}}
 Content-Type: application/json
 
 { "estado": "Rechazado" }
+
+### 39. Mis categorías (profe → solo Sub-12 y Sub-15)
+GET {{api}}/categorias/mias
+Authorization: Bearer {{loginProfe.response.body.token}}
+
+### 40. Mis categorías (padre → solo Sub-12)
+GET {{api}}/categorias/mias
+Authorization: Bearer {{loginPadre.response.body.token}}
+
+### 41. Fichas de Sub-12 como profe → 200 con EPS, sangre, acudiente
+GET {{api}}/categorias/3/alumnos
+Authorization: Bearer {{loginProfe.response.body.token}}
+
+### 42. Fichas como padre → 403
+GET {{api}}/categorias/3/alumnos
+Authorization: Bearer {{loginPadre.response.body.token}}
+
+### 43. Fichas de Sub-8 como profe (no es suya) → 403
+GET {{api}}/categorias/1/alumnos
+Authorization: Bearer {{loginProfe.response.body.token}}
